@@ -999,26 +999,37 @@
   },
   function (e, t, n) {
     "use strict";
-    function i(e) {
-      return new Promise(function (t, n) {
-        var i = new XMLHttpRequest();
-        (i.open("GET", e, !0),
-          (i.responseType = "arraybuffer"),
-          (i.onload = function (e) {
-            var n = i.response;
-            n && t(n);
-          }),
-          i.send(null));
-      });
+    async function retryAsset(load) {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await load();
+        } catch (error) {
+          if (attempt === 2) throw error;
+          await new Promise(resolve => setTimeout(resolve, 400 * (attempt + 1)));
+        }
+      }
     }
-    function o(e) {
-      return new Promise(function (t, n) {
-        var i = document.createElement("img");
-        ((i.onload = function () {
-          t(i);
-        }),
-          (i.src = e));
-      });
+    function i(url) {
+      return retryAsset(() => new Promise((resolve, reject) => {
+        const request = new XMLHttpRequest();
+        const failed = () => reject(new Error("Could not load " + url));
+        request.open("GET", url);
+        request.responseType = "arraybuffer";
+        request.onload = () => {
+          if (request.status >= 200 && request.status < 300 && request.response) resolve(request.response);
+          else failed();
+        };
+        request.onerror = failed;
+        request.send();
+      }));
+    }
+    function o(url) {
+      return retryAsset(() => new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("Could not load " + url));
+        image.src = url;
+      }));
     }
     function a(e) {
       return new Promise(function (t, n) {
@@ -17197,24 +17208,14 @@
         )
       );
     }
-    function At(e, t, n) {
-      return fetch(n)
-        .then(function (e) {
-          return e.arrayBuffer();
-        })
-        .then(function (n) {
-          return new Promise(function (i, o) {
-            e.decodeAudioData(
-              n,
-              function (e) {
-                i({ name: t, audioBuffer: e });
-              },
-              function (e) {
-                i(null);
-              },
-            );
-          });
-        });
+    function At(context, name, url) {
+      // Applause and seasonal effects can finish decoding after the singers start.
+      const sample = { name, audioBuffer: null };
+      Object(mt.a)(url)
+        .then(bytes => context.decodeAudioData(bytes))
+        .then(buffer => { sample.audioBuffer = buffer; })
+        .catch(() => {});
+      return sample;
     }
     var Tt = (function () {
       function e(e, t) {
@@ -17226,7 +17227,7 @@
         }),
         (e.prototype.play = function (e) {
           var t = this.samples[e];
-          if (t) {
+          if (t && t.audioBuffer) {
             var n = this.audioContext.createBufferSource();
             ((n.buffer = t.audioBuffer), (n.loop = !1));
             var i = this.audioContext.createGain();
