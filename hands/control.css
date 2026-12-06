@@ -1,0 +1,33 @@
+#hands-panel {
+  position: fixed;
+  z-index: 4;
+  top: 14px;
+  right: 16px;
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  max-width: min(70vw, 320px);
+  pointer-events: none;
+  font:
+    13px/1.45 system-ui,
+    sans-serif;
+  color: white;
+}
+#hands-panel button {
+  pointer-events: auto;
+  border: 1px solid #ffffff70;
+  border-radius: 20px;
+  background: #21131bd9;
+  color: white;
+  padding: 7px 13px;
+  cursor: pointer;
+  font: inherit;
+}
+#hands-panel button[aria-pressed="true"] {
+  background: #57262b;
+}
+#hands-panel output:not(:empty) {
+  background: #1e1019cc;
+  padding: 3px 8px;
+  border-radius: 5px;
+}
